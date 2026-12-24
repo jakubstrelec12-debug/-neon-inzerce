@@ -1,0 +1,9 @@
+.git
+.venv
+.cache
+node_modules
+__pycache__
+test-results
+.env*
+tests
+tools

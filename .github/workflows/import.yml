@@ -1,0 +1,57 @@
+name: Automatický import Neonu
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      recheck_all:
+        description: Znovu zkontrolovat i dříve stažená vydání
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: neon-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-ces tesseract-ocr-eng
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: .cache/
+          key: neon-pdf-${{ github.run_id }}
+          restore-keys: neon-pdf-
+      - name: Zkontrolovat web a doplnit archiv
+        env:
+          OMP_THREAD_LIMIT: '1'
+          RECHECK_ALL: ${{ inputs.recheck_all }}
+        run: |
+          if [ "$RECHECK_ALL" = "true" ]; then
+            python -m neon.importer --recheck-all --max-issues 2
+          else
+            python -m neon.importer --max-issues 2
+          fi
+      - run: python -m unittest discover -s tests && python -m neon.validate
+      - name: Uchovat nová vydání a historii
+        run: |
+          git config user.name 'Neon import'
+          git config user.email 'neon-import@users.noreply.github.com'
+          git add site/catalog.json site/media state
+          if ! git diff --cached --quiet; then
+            git commit -m 'Aktualizovat katalog a archiv z webu Neonu'
+            git push
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neon-mobilni-web
+          path: site/
+          retention-days: 7

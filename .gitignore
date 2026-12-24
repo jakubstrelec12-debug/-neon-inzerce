@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.cache/
+.env*
+!.env.example
+test-results/
+node_modules/
+playwright-report/
+*.tmp
+.sync.lock
+

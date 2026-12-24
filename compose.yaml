@@ -1,0 +1,20 @@
+services:
+  neon:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      NEON_ADMIN_PASSWORD: ${NEON_ADMIN_PASSWORD:?Nastavte heslo redakce v .env}
+      NEON_COOKIE_SECURE: "1"
+      NEON_BASE_PATH: /inzerce/
+      NEON_AUTO_IMPORT: "1"
+      NEON_SYNC_SECONDS: "21600"
+    volumes:
+      - neon-state:/app/state
+      - neon-media:/app/site/media
+      - neon-cache:/app/.cache
+volumes:
+  neon-state:
+  neon-media:
+  neon-cache:

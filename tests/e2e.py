@@ -76,7 +76,7 @@ def run():
                 page.locator('.firm').first.wait_for()
                 expect(page.locator('.firm').first).to_be_visible()
                 page.locator('.app-menu summary').click()
-                page.locator('[data-nav="vydani"]').click()
+                page.locator('.app-menu [data-nav="vydani"]').click()
                 page.locator('.issue-card').first.wait_for()
                 expect(page.locator('.issue-card')).to_have_count(len(base['issues']))
                 page.locator('a[href="#vydani/2026-06"]').click()

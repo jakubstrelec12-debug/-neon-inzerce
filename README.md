@@ -94,3 +94,5 @@ python tests/e2e.py
 ## Domů, články a ruční zvýraznění
 
 Domů je samostatná stránka. Redakce může u firmy ručně zapnout zvýraznění, označení a interval platnosti; nikdy se nezapíná podle počtu reklam ani platby. Články z tisku se rozpoznávají z uložených OCR stran a odkazují na původní stránku. Automatické rozpoznání může vyžadovat opravu názvu či skrytí položky v administraci. Vlastní články mají koncept, zveřejnění a skrytí, fotografii a text. Koncepty se neposílají do veřejného katalogu. Články a úpravy tisku jsou v `state/articles.json`, fotografie v trvalém svazku `site/uploads`.
+
+Mobilní rozhraní používá spodní navigaci, kompaktní záhlaví, nabídku archivu a uložených firem a filtry ve vysouvacím panelu. Webový manifest dovoluje otevření samostatného webového okna; offline režim se nezavádí, aby kontakty a redakční opravy zůstaly aktuální.

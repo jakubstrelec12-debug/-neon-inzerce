@@ -46,15 +46,17 @@
   const option = (value,label,selected) => `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(label)}</option>`;
   function filterMarkup() {
     const subs = data.taxonomy.find(t => t.id === filters.category)?.children || [];
-    return `<section class="filters" aria-label="Vyhledávání a filtry"><label class="search-wrap">${icon('search')}<input type="search" id="search" placeholder="Firma, služba, telefon nebo obec…" aria-label="Hledat v celé historii" value="${esc(filters.q)}"></label><div class="filter-grid">
+    const active=[filters.category,filters.sub,filters.place,filters.issue].filter(Boolean).length;
+    return `<section class="filters app-filters" aria-label="Vyhledávání a filtry"><div class="app-search-row"><label class="search-wrap">${icon('search')}<input type="search" id="search" placeholder="Firma, služba nebo obec…" aria-label="Hledat v celé historii" value="${esc(filters.q)}"></label><button class="filter-toggle" type="button" data-filters-open aria-label="Otevřít filtry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="currentColor"/><circle cx="15" cy="17" r="3" fill="currentColor"/></svg><span>Filtry</span><b data-filter-count ${active?'':'hidden'}>${active}</b></button></div><div class="category-rail" aria-label="Kategorie firem"><button type="button" data-category-chip="" aria-pressed="${!filters.category}">Vše</button>${data.taxonomy.filter(t=>t.id!=='ostatni').map(t=>`<button type="button" data-category-chip="${t.id}" aria-pressed="${filters.category===t.id}">${esc(t.name)}</button>`).join('')}</div>
+    <dialog class="filter-sheet" id="filter-sheet" aria-labelledby="filter-title"><div class="sheet-handle" aria-hidden="true"></div><div class="sheet-heading"><h2 id="filter-title">Upřesnit hledání</h2><button class="app-icon-button" type="button" data-filters-close aria-label="Zavřít filtry">×</button></div><p class="sheet-intro">Najděte kontakt i ze staršího vydání.</p><div class="filter-grid">
       <label class="field">Kategorie<select id="category">${option('','Všechny kategorie',filters.category)}${data.taxonomy.map(t => option(t.id,t.name,filters.category)).join('')}</select></label>
       <label class="field">Podkategorie<select id="sub" ${subs.length ? '' : 'disabled'}>${option('','Všechny služby',filters.sub)}${subs.map(t => option(t.id,t.name,filters.sub)).join('')}</select></label>
       <label class="field">Lokalita<select id="place">${option('','Celý region',filters.place)}${allPlaces().map(p => option(p,p,filters.place)).join('')}</select></label>
       <label class="field">Vydání<select id="issue">${option('','Celá historie',filters.issue)}${data.issues.map(i => option(i.id,monthName(i.id),filters.issue)).join('')}</select></label>
-      </div><div class="filter-actions"><span>Hledáme i ve starších reklamách.</span><button class="text-button" type="button" data-reset>Zrušit filtry</button></div></section>`;
+      </div><div class="sheet-actions"><button class="text-button" type="button" data-reset>Zrušit filtry</button><button class="button" type="button" data-filters-close>Zobrazit výsledky</button></div></dialog></section>`;
   }
   function hero(view) {
-    const headings = {firmy:['Firmy z tištěného Neonu','Dobré služby.<br>Kousek od vás.','Najděte firmu z časopisu. I tu, která inzerovala před několika měsíci.'],ulozene:['Vaše oblíbené kontakty','Po ruce, až je potřebujete.','Uložené firmy zůstávají v tomto prohlížeči.'],inzeraty:['Nabídky z vašeho okolí','Inzeráty z Neonu.','Původní nabídky z tištěných vydání. Dostupnost u starších inzerátů není ověřená.'],vydani:['Paměť měsíčníku Neon','Každé vydání.<br>Stále po ruce.','Prolistujte původní stránky nebo vyhledejte nabídku ve starším čísle.']};
+    const headings = {firmy:['Kontakty z vašeho okolí','Firmy a služby','Aktuální i starší inzerenti Neonu.'],ulozene:['Vaše oblíbené kontakty','Uložené firmy','Uložené firmy zůstávají v tomto prohlížeči.'],inzeraty:['Nabídky z vašeho okolí','Inzeráty','Původní nabídky z tištěných vydání. Dostupnost u starších inzerátů není ověřená.'],vydani:['Paměť měsíčníku Neon','Archiv vydání','Prolistujte původní stránky nebo vyhledejte nabídku ve starším čísle.']};
     const [k,h,p] = headings[view];
     return `<section class="hero"><div><div class="eyebrow">${k}</div><h1>${h}</h1><p>${p}</p></div>${data.issues.length ? `<div class="issue-stamp">NEJNOVĚJŠÍ ZPRACOVANÉ ČÍSLO<strong>${esc(monthName(data.issues[0].id))}</strong></div>` : ''}</section>`;
   }
@@ -86,7 +88,8 @@
     document.getElementById('search').addEventListener('input',e => { filters.q=e.target.value;resultLimit=24;syncQuery();results(); });
     ['category','sub','place','issue'].forEach(key => document.getElementById(key).addEventListener('change',e => {
       filters[key]=e.target.value;resultLimit=24;
-      if (key === 'category') { filters.sub='';syncQuery();listing(view); } else {syncQuery();results();}
+      if (key === 'category') { filters.sub='';const subs=data.taxonomy.find(t=>t.id===filters.category)?.children||[];const select=document.getElementById('sub');select.innerHTML=option('','Všechny služby','')+subs.map(t=>option(t.id,t.name,'')).join('');select.disabled=!subs.length; }
+      syncQuery();results();document.querySelectorAll('[data-category-chip]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.categoryChip===filters.category)));const n=[filters.category,filters.sub,filters.place,filters.issue].filter(Boolean).length;const badge=document.querySelector('[data-filter-count]');if(badge){badge.textContent=n;badge.hidden=!n;}
     }));
     results();
   }
@@ -126,6 +129,10 @@
   function route() {
     const [view,id,number] = location.hash.slice(1).split('/');
     selectedAd = null;
+    main.dataset.view=view||'domu';
+    const back=document.getElementById('app-back');if(back)back.hidden=!(['firma','clanek','strana'].includes(view)||(view==='vydani'&&id));
+    const title=document.getElementById('app-page-label');if(title)title.textContent=({domu:'Váš region v kapse',firmy:'Firmy a služby',firma:'Detail firmy',inzeraty:'Inzeráty',clanky:'Články',clanek:'Čtení z Neonu',vydani:'Archiv vydání',strana:'Tištěný Neon',ulozene:'Uložené firmy'})[view||'domu']||'Váš region v kapse';
+    document.querySelectorAll('.app-menu[open]').forEach(m=>m.open=false);
     if (view === 'domu' || !view || view === 'clanky' || view === 'clanek') { currentView = (view === 'clanky' || view === 'clanek') ? 'clanky' : 'domu'; NeonExtras.render({data,main,esc,card,taxName,monthName,filters},view||'domu',id); }
     else if (view === 'firma') { currentView='firmy';detail(id); }
     else if (view === 'strana') pageView(id,number);
@@ -137,13 +144,20 @@
     document.title = `${currentView === 'domu' ? 'Domů' : currentView === 'clanky' ? 'Články' : currentView === 'vydani' ? 'Archiv vydání' : currentView === 'inzeraty' ? 'Inzeráty' : 'Firmy a služby'} | Neon`;
   }
   main.addEventListener('click',event => {
+    if(event.target.id==='filter-sheet'){const d=event.target,r=d.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)d.close();return;}
+    if(event.target.closest('[data-filters-open]')){document.getElementById('filter-sheet')?.showModal();return;}
+    if(event.target.closest('[data-filters-close]')){document.getElementById('filter-sheet')?.close();return;}
+    const chip=event.target.closest('[data-category-chip]');if(chip){const select=document.getElementById('category');select.value=chip.dataset.categoryChip;select.dispatchEvent(new Event('change'));return;}
     const save = event.target.closest('[data-save]');
     if(save){const id=save.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);remember();if(location.hash.startsWith('#firma/'))detail(id,selectedAd);else if(currentView==='domu')route();else results();return;}
     const ad = event.target.closest('[data-ad]');if(ad){detail(ad.dataset.profile,ad.dataset.ad);return;}
     if(event.target.closest('[data-reset]')){Object.keys(filters).forEach(k => filters[k]='');resultLimit=24;syncQuery();listing(currentView);return;}
     if(event.target.closest('[data-more]')){resultLimit+=24;results();}
   });
-  window.addEventListener('hashchange',()=>{route();main.focus({preventScroll:true});window.scrollTo(0,0);});
+  const scrollPositions=new Map();let previousHash=location.hash||'#domu',firmBackRoute='firmy';
+  document.getElementById('app-back')?.addEventListener('click',()=>{const [view,id]=location.hash.slice(1).split('/');location.hash=view==='clanek'?'clanky':view==='strana'?'vydani/'+id:view==='vydani'?'vydani':firmBackRoute;});
+  document.addEventListener('click',e=>{document.querySelectorAll('.app-menu[open]').forEach(m=>{if(!m.contains(e.target))m.open=false;});});
+  window.addEventListener('hashchange',()=>{scrollPositions.set(previousHash,window.scrollY);if(location.hash.startsWith('#firma/')&&['#domu','#firmy','#ulozene'].includes(previousHash))firmBackRoute=previousHash.slice(1);previousHash=location.hash||'#domu';route();main.focus({preventScroll:true});requestAnimationFrame(()=>window.scrollTo(0,scrollPositions.get(previousHash)||0));});
   async function load() {
     try {
       const response = await fetch('catalog.json',{cache:'no-cache'});if(!response.ok)throw new Error('Katalog není dostupný.');

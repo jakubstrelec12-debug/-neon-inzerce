@@ -3,6 +3,8 @@ import copy
 import json
 from pathlib import Path
 import re
+from datetime import date
+from .content import merged_articles,load_articles
 from .model import EMAIL, taxonomy
 from .store import atomic_json, now
 
@@ -21,6 +23,7 @@ def apply_overrides(base, overrides):
         for field in ('name','places','categories','subcategories'):
             if field in patch:profile[field]=patch[field]
         if 'contacts' in patch:profile['contacts']=copy.deepcopy(patch['contacts'])
+        if 'featured' in patch:profile['featured']=copy.deepcopy(patch['featured'])
         for ad in profile['ads']:
             for field in ('name','places','categories','subcategories','contacts'):
                 if field in patch:ad[field]=copy.deepcopy(patch[field])
@@ -45,6 +48,7 @@ def apply_overrides(base, overrides):
     result['profiles']=[p for p in result['profiles'] if not p.get('hidden')]
     result['aliases']=aliases
     result['editorial_revision']=overrides.get('revision',0)
+    result['articles']=merged_articles(base,{},public=True)
     return result
 
 
@@ -52,9 +56,20 @@ def validate_patch(profile_id, values, base, overrides):
     ids={p['id'] for p in base['profiles']}
     if profile_id not in ids:raise ValueError('Firma nebyla nalezena.')
     if not isinstance(values,dict):raise ValueError('Neplatná oprava.')
-    supported={'name','contacts','places','categories','subcategories','hidden','merged_into'}
+    supported={'name','contacts','places','categories','subcategories','hidden','merged_into','featured'}
     if set(values)-supported:raise ValueError('Nepodporované pole opravy.')
     result={}
+    if 'featured' in values:
+        f=values['featured']
+        if not isinstance(f,dict) or not isinstance(f.get('enabled'),bool):raise ValueError('Neplatné zvýraznění.')
+        for key in ['start','end']:
+            if f.get(key):
+                try:date.fromisoformat(f[key])
+                except (ValueError,TypeError):raise ValueError('Neplatné datum zvýraznění.')
+        if f.get('start') and f.get('end') and f['start']>f['end']:raise ValueError('Konec musí následovat po začátku.')
+        if f.get('label','Zvýrazněná firma') not in ['Zvýrazněná firma','Placené zvýraznění','Partner Neonu','Pravidelný inzerent']:raise ValueError('Neplatné označení zvýraznění.')
+        if not isinstance(f.get('order',0),int) or not 0<=f.get('order',0)<=100:raise ValueError('Pořadí musí být 0 až 100.')
+        result['featured']={k:f.get(k,d) for k,d in [('enabled',False),('start',''),('end',''),('order',0),('label','Zvýrazněná firma')]}
     if 'name' in values:
         if not isinstance(values['name'],str) or not 1<=len(values['name'].strip())<=150:raise ValueError('Název musí mít 1 až 150 znaků.')
         result['name']=values['name'].strip()
@@ -101,7 +116,8 @@ def validate_patch(profile_id, values, base, overrides):
 def publish(root, base):
     root=Path(root)
     atomic_json(root/'state/catalog-base.json',base)
-    atomic_json(root/'site/catalog.json',apply_overrides(base,load_overrides(root)))
+    public=apply_overrides(base,load_overrides(root));public['articles']=merged_articles(base,load_articles(root),public=True)
+    atomic_json(root/'site/catalog.json',public)
 
 
 def edit(root, profile_id, patch, expected_revision):
@@ -115,5 +131,5 @@ def edit(root, profile_id, patch, expected_revision):
     # Validate merge graph before persistence.
     public=apply_overrides(base,overrides)
     atomic_json(root/'state/overrides.json',overrides)
-    atomic_json(root/'site/catalog.json',public)
+    publish(root,base)
     return overrides

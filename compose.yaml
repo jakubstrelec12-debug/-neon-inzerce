@@ -13,8 +13,10 @@ services:
     volumes:
       - neon-state:/app/state
       - neon-media:/app/site/media
+      - neon-uploads:/app/site/uploads
       - neon-cache:/app/.cache
 volumes:
   neon-state:
   neon-media:
+  neon-uploads:
   neon-cache:

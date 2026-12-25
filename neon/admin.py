@@ -11,6 +11,7 @@ import time
 from urllib.parse import urlsplit
 from .editorial import edit,load_overrides
 from .importer import lock
+from .content import load_articles,merged_articles,save_article
 
 LOG=logging.getLogger('neon.admin')
 
@@ -48,10 +49,10 @@ class AdminAPI:
         except ValueError:return False
 
     @staticmethod
-    def body(h):
+    def body(h,limit=32768):
         if h.headers.get_content_type()!='application/json':raise ValueError('Je vyžadováno JSON.')
         length=int(h.headers.get('Content-Length','0'))
-        if not 0<length<=32768:raise ValueError('Neplatná velikost požadavku.')
+        if not 0<length<=limit:raise ValueError('Neplatná velikost požadavku.')
         value=json.loads(h.rfile.read(length))
         if not isinstance(value,dict):raise ValueError('Neplatný požadavek.')
         return value
@@ -89,6 +90,9 @@ class AdminAPI:
             if h.command=='GET' and path=='/api/admin/catalog':
                 base=json.loads((self.root/'state/catalog-base.json').read_text())
                 self.reply(h,200,dict(catalog=base,overrides=load_overrides(self.root),csrf=session['csrf']));return True
+            if h.command=='GET' and path=='/api/admin/articles':
+                base=json.loads((self.root/'state/catalog-base.json').read_text())
+                self.reply(h,200,dict(articles=merged_articles(base,load_articles(self.root)),csrf=session['csrf']));return True
             if h.command=='POST':
                 if not self.same_origin(h) or not hmac.compare_digest(h.headers.get('X-CSRF-Token',''),session['csrf']):
                     self.reply(h,403,dict(error='Vypršelo ověření formuláře. Načtěte administraci znovu.'));return True
@@ -97,6 +101,25 @@ class AdminAPI:
                     cookie=f'neon_session=; HttpOnly; SameSite=Strict; Path={os.environ.get("NEON_BASE_PATH","/")}; Max-Age=0'
                     if self.cookie_secure:cookie+='; Secure'
                     self.reply(h,200,dict(ok=True),{'Set-Cookie':cookie});return True
+                if path=='/api/admin/articles':
+                    with lock(self.root):item=save_article(self.root,self.body(h,100000))
+                    self.reply(h,200,dict(ok=True,article=item));return True
+                if path=='/api/admin/image':
+                    from email.parser import BytesParser
+                    from email.policy import default
+                    from PIL import Image
+                    import io,uuid
+                    length=int(h.headers.get('Content-Length','0'))
+                    if not 0<length<=3000000:raise ValueError('Obrázek je příliš velký.')
+                    raw=h.rfile.read(length);message=BytesParser(policy=default).parsebytes(('Content-Type: '+h.headers.get('Content-Type','')+'\r\n\r\n').encode()+raw)
+                    part=next((p for p in message.iter_parts() if p.get_content_disposition()=='form-data' and p.get_filename()),None)
+                    if part is None:raise ValueError('Chybí obrázek.')
+                    im=Image.open(io.BytesIO(part.get_payload(decode=True)))
+                    if im.width*im.height>20000000:raise ValueError('Obrázek má příliš velké rozlišení.')
+                    im.load();im=im.convert('RGB');im.thumbnail((1600,1200))
+                    folder=self.root/'site/uploads/articles';folder.mkdir(parents=True,exist_ok=True)
+                    name=uuid.uuid4().hex+'.jpg';im.save(folder/name,quality=85)
+                    self.reply(h,200,dict(url='uploads/articles/'+name));return True
                 if path=='/api/admin/overrides':
                     body=self.body(h)
                     if not isinstance(body.get('revision'),int):raise ValueError('Chybí verze opravy.')

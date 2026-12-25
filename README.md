@@ -61,7 +61,7 @@ location /inzerce/ {
     proxy_pass http://127.0.0.1:8080/;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;
-    client_max_body_size 32k;
+    client_max_body_size 3m;
 }
 ```
 
@@ -90,3 +90,7 @@ python tests/e2e.py
 ```
 
 `state/state.json` je souborová databáze vydání a jejich verzí. `state/overrides.json` obsahuje redakční opravy a nesmí se smazat při novém importu. `state/catalog-base.json` obsahuje čistý výstup importu a veřejný `site/catalog.json` z něj vzniká aplikací oprav. Původní reklamy zůstávají obrázky ze zdrojového vydání; rozpoznaný text je jen doplňuje.
+
+## Domů, články a ruční zvýraznění
+
+Domů je samostatná stránka. Redakce může u firmy ručně zapnout zvýraznění, označení a interval platnosti; nikdy se nezapíná podle počtu reklam ani platby. Články z tisku se rozpoznávají z uložených OCR stran a odkazují na původní stránku. Automatické rozpoznání může vyžadovat opravu názvu či skrytí položky v administraci. Vlastní články mají koncept, zveřejnění a skrytí, fotografii a text. Koncepty se neposílají do veřejného katalogu. Články a úpravy tisku jsou v `state/articles.json`, fotografie v trvalém svazku `site/uploads`.

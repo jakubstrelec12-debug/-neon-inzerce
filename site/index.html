@@ -8,21 +8,21 @@
   <title>Firmy a inzerce | Neon</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/style.css">
-  <script defer src="assets/app.js"></script>
+  <script defer src="assets/content-model.js"></script><script defer src="assets/content.js"></script><script defer src="assets/app.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#content">Přejít na obsah</a>
   <header class="header"><div class="header-inner">
-    <a class="brand" href="#firmy" aria-label="Neon — přehled firem">NEON<span>MĚSÍČNÍK PRO VAŠE OKOLÍ</span></a>
+    <a class="brand" href="#domu" aria-label="Neon — úvodní stránka">NEON<span>MĚSÍČNÍK PRO VAŠE OKOLÍ</span></a>
     <a class="original-link" href="https://www.neon-jh.cz/" target="_blank" rel="noopener">Původní web Neonu <span aria-hidden="true">›</span></a>
   </div></header>
   <nav class="navigation" aria-label="Hlavní navigace"><div class="nav-inner">
+    <a href="#domu" data-nav="domu">Domů</a>
     <a href="#firmy" data-nav="firmy">Firmy a služby</a>
     <a href="#inzeraty" data-nav="inzeraty">Inzeráty</a>
-    <a href="#vydani" data-nav="vydani">Archiv vydání</a>
-    <a href="#ulozene" data-nav="ulozene">Uložené <span id="saved-count"></span></a>
+    <a href="#clanky" data-nav="clanky">Články</a>
   </div></nav>
-  <main id="content" class="container" tabindex="-1"><div class="loading" role="status">Načítám přehled Neonu…</div></main>
+  <div class="utility-links"><a href="#vydani" data-nav="vydani">Archiv vydání</a><a href="#ulozene" data-nav="ulozene">Uložené firmy <span id="saved-count"></span></a></div><main id="content" class="container" tabindex="-1"><div class="loading" role="status">Načítám přehled Neonu…</div></main>
   <footer class="footer"><div class="footer-inner"><a class="footer-brand" href="https://www.neon-jh.cz/">NEON</a><p>Firmy a nabídky z tištěného měsíčníku.<br>Jindřichohradecko · Třeboňsko · Dačicko</p><p id="data-status"></p></div></footer>
   <noscript><p>Pro vyhledávání zapněte JavaScript. <a href="https://www.neon-jh.cz/">Vydání si můžete prohlédnout na původním webu.</a></p></noscript>
 </body>

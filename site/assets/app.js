@@ -126,18 +126,19 @@
   function route() {
     const [view,id,number] = location.hash.slice(1).split('/');
     selectedAd = null;
-    if (view === 'firma') { currentView='firmy';detail(id); }
+    if (view === 'domu' || !view || view === 'clanky' || view === 'clanek') { currentView = (view === 'clanky' || view === 'clanek') ? 'clanky' : 'domu'; NeonExtras.render({data,main,esc,card,taxName,monthName,filters},view||'domu',id); }
+    else if (view === 'firma') { currentView='firmy';detail(id); }
     else if (view === 'strana') pageView(id,number);
     else if (view === 'vydani' && id) edition(id);
     else if (view === 'vydani') editions();
     else if (['firmy','inzeraty','ulozene'].includes(view) || !view) listing(view || 'firmy');
     else notFound();
     document.querySelectorAll('[data-nav]').forEach(a => {if(a.dataset.nav===currentView)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
-    document.title = `${currentView === 'vydani' ? 'Archiv vydání' : currentView === 'inzeraty' ? 'Inzeráty' : 'Firmy a služby'} | Neon`;
+    document.title = `${currentView === 'domu' ? 'Domů' : currentView === 'clanky' ? 'Články' : currentView === 'vydani' ? 'Archiv vydání' : currentView === 'inzeraty' ? 'Inzeráty' : 'Firmy a služby'} | Neon`;
   }
   main.addEventListener('click',event => {
     const save = event.target.closest('[data-save]');
-    if(save){const id=save.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);remember();if(location.hash.startsWith('#firma/'))detail(id,selectedAd);else results();return;}
+    if(save){const id=save.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);remember();if(location.hash.startsWith('#firma/'))detail(id,selectedAd);else if(currentView==='domu')route();else results();return;}
     const ad = event.target.closest('[data-ad]');if(ad){detail(ad.dataset.profile,ad.dataset.ad);return;}
     if(event.target.closest('[data-reset]')){Object.keys(filters).forEach(k => filters[k]='');resultLimit=24;syncQuery();listing(currentView);return;}
     if(event.target.closest('[data-more]')){resultLimit+=24;results();}

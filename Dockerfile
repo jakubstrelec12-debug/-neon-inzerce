@@ -6,7 +6,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY neon ./neon
 COPY site ./site
 COPY state ./state
-RUN useradd --uid 10001 --create-home neon && mkdir -p .cache && chown -R neon:neon /app
+RUN useradd --uid 10001 --create-home neon && mkdir -p .cache site/uploads && chown -R neon:neon /app
 USER neon
 ENV PORT=8080 NEON_AUTO_IMPORT=1 NEON_SYNC_SECONDS=21600 NEON_COOKIE_SECURE=1
 EXPOSE 8080

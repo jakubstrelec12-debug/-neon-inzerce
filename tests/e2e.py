@@ -49,7 +49,7 @@ def run():
                 page.screenshot(path=str(output/'neon-mobil.png'),full_page=False)
                 assert page.locator('.app-navigation').evaluate('(el)=>getComputedStyle(el).position')=='fixed'
                 nav=page.locator('.app-navigation').bounding_box();assert nav['y']+nav['height']<=845
-                expect(page.locator('.app-navigation a')).to_have_count(4)
+                expect(page.locator('.app-navigation a')).to_have_count(5)
                 page.locator('[data-filters-open]').click()
                 page.screenshot(path=str(output/'neon-filtry-app.png'),full_page=False)
                 page.locator('#category').select_option('remeslnici')
@@ -99,7 +99,18 @@ def run():
                 expect(page.locator('a[href="tel:+420777999888"]').first).to_be_visible()
                 expect(page.get_by_role('heading',name='Kontakt upravený redakcí',exact=True)).to_be_visible()
                 page.goto(url+'/#domu');page.get_by_role('link',name='Redakčně opravená firma',exact=True).wait_for()
+                expect(page.locator('.current-edition')).to_be_visible()
+                latest=max(i['id'] for i in base['issues'])
+                expect(page.get_by_role('link',name='Číst vydání',exact=True)).to_have_attribute('href',f'#strana/{latest}/1')
+                for width in [320,390,1280]:
+                    page.set_viewport_size({'width':width,'height':844})
+                    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),f'Home overflow at {width}'
+                page.set_viewport_size({'width':390,'height':844})
                 page.screenshot(path=str(output/'neon-domu-app.png'),full_page=False)
+                page.get_by_role('link',name='Číst vydání',exact=True).click();page.locator('.page-view').wait_for()
+                expect(page.locator('.app-navigation a[data-nav="vydani"]')).to_have_attribute('aria-current','page')
+                page.locator('.app-navigation a[data-nav="vydani"]').click();page.locator('.issue-card').first.wait_for()
+                page.goto(url+'/#domu');page.locator('.current-edition').wait_for()
                 page.get_by_role('link',name='Články',exact=True).click();page.locator('.article-card').first.wait_for()
                 page.locator('.article-card').first.click();page.locator('.print-source').wait_for()
                 page.goto(url+'/admin/#clanky');page.get_by_role('button',name='Nový článek',exact=True).click()
